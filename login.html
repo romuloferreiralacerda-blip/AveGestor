@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar — AveGestor</title>
+  <link rel="stylesheet" href="./css/global.css">
+</head>
+<body>
+  <main>
+    <h1>Entrar no AveGestor</h1>
+    <form id="login-form">
+      <label>Email <input id="email" type="email" autocomplete="username" required></label>
+      <label>Senha <input id="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Entrar</button>
+    </form>
+    <p id="login-error" role="alert"></p>
+  </main>
+  <script>
+    window.AVEGESTOR_FIREBASE_CONFIG = {
+      apiKey: "SUA_API_KEY", authDomain: "SEU_PROJETO.firebaseapp.com",
+      projectId: "SEU_PROJETO", storageBucket: "SEU_PROJETO.appspot.com",
+      messagingSenderId: "SEU_SENDER_ID", appId: "SEU_APP_ID"
+    };
+    window.AVEGESTOR_USE_EMULATORS = false;
+  </script>
+  <script type="module">
+    import { login } from "./js/auth.js";
+    document.querySelector("#login-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      try { await login(email.value, password.value); location.href = "./index.html"; }
+      catch (error) { document.querySelector("#login-error").textContent = error.message; }
+    });
+  </script>
+</body>
+</html>

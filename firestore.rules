@@ -1,0 +1,121 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function criadouroDoc(id) {
+      return get(/databases/$(database)/documents/criadouros/$(id));
+    }
+
+    function association(uid, criadouroId) {
+      return get(/databases/$(database)/documents/associacoes_usuarios/$(uid + '_' + criadouroId));
+    }
+
+    function profile(profileId) {
+      return get(/databases/$(database)/documents/niveis_acesso/$(profileId));
+    }
+
+    function globalAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/administradores_gerais/$(request.auth.uid));
+    }
+
+    function activeAssociation(uid, criadouroId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/associacoes_usuarios/$(uid + '_' + criadouroId))
+        && association(uid, criadouroId).data.ativo == true
+        && association(uid, criadouroId).data.uid == uid
+        && association(uid, criadouroId).data.criadouroId == criadouroId
+        && profile(association(uid, criadouroId).data.perfilId).data.ativo == true;
+    }
+
+    function criadouroAllowed(criadouroId) {
+      return exists(/databases/$(database)/documents/criadouros/$(criadouroId))
+        && criadouroDoc(criadouroId).data.ativo == true
+        && criadouroDoc(criadouroId).data.bloqueado == false;
+    }
+
+    function hasPermission(criadouroId, permission) {
+      return signedIn()
+        && criadouroAllowed(criadouroId)
+        && activeAssociation(request.auth.uid, criadouroId)
+        && profile(association(request.auth.uid, criadouroId).data.perfilId).data.permissoes[permission] == true;
+    }
+
+    function ownsCriadouro(criadouroId) {
+      return signedIn()
+        && criadouroAllowed(criadouroId)
+        && activeAssociation(request.auth.uid, criadouroId)
+        && profile(association(request.auth.uid, criadouroId).data.perfilId).data.permissoes.gerenciar_permissoes == true;
+    }
+
+    match /niveis_acesso/{profileId} {
+      allow read: if signedIn();
+      allow create, update, delete: if false;
+    }
+
+    match /administradores_gerais/{uid} {
+      allow read: if signedIn() && uid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /associacoes_usuarios/{associationId} {
+      allow read: if signedIn() && (
+        resource.data.uid == request.auth.uid
+        || ownsCriadouro(resource.data.criadouroId)
+        || globalAdmin()
+      );
+      allow create, update, delete: if false;
+    }
+
+    match /criadouros/{criadouroId} {
+      allow read: if signedIn() && (
+        activeAssociation(request.auth.uid, criadouroId)
+        || globalAdmin()
+      );
+      allow create, update, delete: if false;
+
+      match /aves/{documentId} {
+        allow read: if hasPermission(criadouroId, 'visualizar_aves');
+        allow create: if hasPermission(criadouroId, 'cadastrar_aves');
+        allow update: if hasPermission(criadouroId, 'editar_aves');
+        allow delete: if hasPermission(criadouroId, 'excluir_aves');
+      }
+
+      match /especies/{documentId} {
+        allow read: if hasPermission(criadouroId, 'visualizar_especies');
+        allow write: if hasPermission(criadouroId, 'gerenciar_especies');
+      }
+
+      match /reproducao/{documentId} {
+        allow read: if hasPermission(criadouroId, 'visualizar_reproducao');
+        allow write: if hasPermission(criadouroId, 'gerenciar_reproducao');
+      }
+
+      match /documentos/{documentId} {
+        allow read: if hasPermission(criadouroId, 'visualizar_documentos');
+        allow write: if hasPermission(criadouroId, 'gerenciar_documentos');
+      }
+
+      match /financeiro/{documentId} {
+        allow read: if hasPermission(criadouroId, 'visualizar_financeiro');
+        allow write: if hasPermission(criadouroId, 'gerenciar_financeiro');
+      }
+
+      match /relatorios/{documentId} {
+        allow read: if hasPermission(criadouroId, 'visualizar_relatorios');
+        allow write: if hasPermission(criadouroId, 'gerenciar_relatorios');
+      }
+    }
+
+    match /solicitacoes_criadouro/{criadouroId} {
+      allow read, write: if globalAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

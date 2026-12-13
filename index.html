@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AveGestor</title>
+  <link rel="stylesheet" href="./css/global.css">
+</head>
+<body>
+  <main id="app">
+    <h1>AveGestor</h1>
+    <p id="permission-status">Iniciando controle de acesso...</p>
+  </main>
+  <script>
+    window.AVEGESTOR_FIREBASE_CONFIG = {
+      apiKey: "SUA_API_KEY",
+      authDomain: "SEU_PROJETO.firebaseapp.com",
+      projectId: "SEU_PROJETO",
+      storageBucket: "SEU_PROJETO.appspot.com",
+      messagingSenderId: "SEU_SENDER_ID",
+      appId: "SEU_APP_ID"
+    };
+    window.AVEGESTOR_USE_EMULATORS = false;
+  </script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
